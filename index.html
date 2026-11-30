@@ -96,7 +96,7 @@ details p{margin-top:8px;color:#3b2a4d}
 
 <section id="reviews"><div class="wrap">
   <h2 data-i="revT"></h2><p class="sub" data-i="revS"></p>
-  <p id="demoNotice" style="display:none;font-size:9px;color:#9b91a5;margin:-15px 0 10px">التعليقات دي تجريبية</p>
+  <p id="demoNotice" style="display:none;font-size:9px;color:#9b91a5;margin:-15px 0 10px"></p>
   <div class="avg" id="avg"></div>
   <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
   <form class="f" id="revForm">
@@ -258,7 +258,7 @@ function render(){
   var rg=$('revGrid');rg.innerHTML='';
   var hasDemo=R.some(function(r){return r.demo===true});
   $('demoNotice').style.display=hasDemo?'block':'none';
-  $('demoNotice').textContent=lang==='ar'?'التعليقات دي تجريبية':'These comments are for demonstration';
+  $('demoNotice').textContent=lang==='ar'?'':'These comments are for demonstration';
   if(!R.length){rg.innerHTML='<p class="empty">'+t('noRev')+'</p>';$('avg').innerHTML=''}
   else{
     var sum=0;R.forEach(function(r){sum+=r.rating});
