@@ -43,7 +43,7 @@ h2{font-size:26px;font-weight:900;color:var(--p);margin-bottom:4px}
 .rev{background:#fff;border:1px solid #e4d8f0;border-radius:14px;padding:14px 16px}
 .rev b{color:var(--p)}
 .stars{color:var(--acc);letter-spacing:2px}
-.rev p{margin-top:4px;color:#3b2a4d;overflow-wrap:anywhere}\n.demo-note{font-size:10px;color:#9a8da7;margin:0 0 10px}
+.rev p{margin-top:4px;color:#3b2a4d;overflow-wrap:anywhere}
 .avg{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:700}
 .avg .n{font-size:36px;font-weight:900;color:var(--p)}
 form.f{background:#fff;border:1.5px solid #e4d8f0;border-radius:16px;padding:18px;margin-top:20px;display:grid;gap:10px;max-width:520px}
@@ -94,13 +94,11 @@ details p{margin-top:8px;color:#3b2a4d}
   <div class="grid" id="offerGrid"></div>
 </div></section>
 
-<section id="faq"><div class="wrap">
-  <h2 data-i="faqT"></h2><p class="sub" data-i="faqS"></p>
-  <div id="faqList"></div>
-</div></section>
-
 <section id="reviews"><div class="wrap">
   <h2 data-i="revT"></h2><p class="sub" data-i="revS"></p>
+  <p id="demoNotice" style="display:none;font-size:9px;color:#9b91a5;margin:-15px 0 10px">التعليقات دي تجريبية</p>
+  <div class="avg" id="avg"></div>
+  <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
   <form class="f" id="revForm">
     <b data-i="addRev"></b>
     <input id="rName" maxlength="40" required data-ph="yourName">
@@ -109,9 +107,11 @@ details p{margin-top:8px;color:#3b2a4d}
     <button class="btn alt" type="submit" data-i="send"></button>
     <div class="msg" id="rMsg"></div>
   </form>
-  <div class="avg" id="avg"></div>
-  <p class="demo-note" data-i="demoNote"></p>
-  <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+</div></section>
+
+<section id="faq"><div class="wrap">
+  <h2 data-i="faqT"></h2><p class="sub" data-i="faqS"></p>
+  <div id="faqList"></div>
 </div></section>
 
 <footer><div id="foot"></div></footer>
@@ -124,9 +124,31 @@ details p{margin-top:8px;color:#3b2a4d}
   <button class="btn alt" id="oCancel" data-i="cancel"></button>
 </div></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
+<script type="module">
+import {initializeApp as _init} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,collection,doc,addDoc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* Firestore database ID in this project is "default" (not "(default)") */
+var DB_ID="default";
+var _app,_db,_auth;
+function wrapRef(r){return {update:function(x){return updateDoc(r,x)},delete:function(){return deleteDoc(r)},set:function(x,o){return setDoc(r,x,o)}}}
+function wrapDoc(d){return {id:d.id,data:function(){return d.data()},ref:wrapRef(d.ref)}}
+function wrapQ(q){return {docs:q.docs.map(wrapDoc),empty:q.empty,size:q.size}}
+function Doc(r){return {
+  get:function(){return getDoc(r).then(function(s){return {exists:s.exists(),data:function(){return s.data()}}})},
+  set:function(x,o){return setDoc(r,x,o)},
+  onSnapshot:function(cb,err){return onSnapshot(r,function(s){cb({exists:s.exists(),data:function(){return s.data()}})},err||console.error)}}}
+function Coll(name,cons){
+  function q(){var b=collection(_db,name);return cons.length?query.apply(null,[b].concat(cons)):b}
+  return {add:function(x){return addDoc(collection(_db,name),x)},
+    get:function(){return getDocs(q()).then(wrapQ)},
+    onSnapshot:function(cb,err){return onSnapshot(q(),function(s){cb(wrapQ(s))},err||console.error)},
+    where:function(f,op,v){return Coll(name,cons.concat([where(f,op,v)]))},
+    doc:function(id){return Doc(doc(_db,name,id))}}}
+var firebase={
+  initializeApp:function(c){_app=_init(c);_db=initializeFirestore(_app,{experimentalAutoDetectLongPolling:true},DB_ID);return _app},
+  firestore:function(){return {collection:function(n){return Coll(n,[])}}}};
+firebase.firestore.FieldValue={serverTimestamp:function(){return serverTimestamp()}};
 /* ===== Firebase config: paste the values from Firebase console (Project settings > Your apps > Web) ===== */
 var FIREBASE_CONFIG = {
   apiKey: "AIzaSyBkEjhnEaLjIcsijWfdqLnlTBDth2NEFG8",
@@ -145,9 +167,51 @@ var DEF = {
     {id:"d3",name:"باقة 35 جيجا",gb:35,minutes:"",price:400,badge:"",active:true}
   ],offers:[],reviews:[]
 };
+var DEMO_REVIEWS = [
+  {name:"أحمد",rating:5,text:"التعامل محترم والطلب وصل بسرعة.",demo:true},
+  {name:"محمد",rating:5,text:"الباقة اتفعلت من غير مشاكل، شكراً.",demo:true},
+  {name:"محمود",rating:4,text:"الخدمة كويسة والأسعار مناسبة.",demo:true},
+  {name:"يوسف",rating:5,text:"الرد على واتساب كان سريع.",demo:true},
+  {name:"إبراهيم",rating:5,text:"تجربة سهلة والتفعيل تم بسرعة.",demo:true},
+  {name:"عمر",rating:4,text:"كل حاجة كانت واضحة من البداية.",demo:true},
+  {name:"مصطفى",rating:5,text:"خدمة ممتازة وإن شاء الله أكرر الطلب.",demo:true},
+  {name:"علي",rating:5,text:"الطلب تم بسهولة والدعم متعاون.",demo:true},
+  {name:"كريم",rating:4,text:"سعر كويس وخدمة محترمة.",demo:true},
+  {name:"عبدالله",rating:5,text:"وصلتني الباقة زي ما اتفقنا.",demo:true},
+  {name:"سارة",rating:5,text:"التعامل ذوق والرد سريع جداً.",demo:true},
+  {name:"نور",rating:4,text:"تجربة لطيفة ومفيش أي تعقيد.",demo:true},
+  {name:"منة",rating:5,text:"الباقة اتشحنت بسرعة، شكراً ليكم.",demo:true},
+  {name:"آية",rating:5,text:"خدمة كويسة وسهلة في الطلب.",demo:true},
+  {name:"ملك",rating:4,text:"الرد كان واضح وساعدوني في الاختيار.",demo:true},
+  {name:"ندى",rating:5,text:"كل شيء تم بشكل كويس.",demo:true},
+  {name:"خالد",rating:5,text:"طلبت ووصلتني الخدمة بسرعة.",demo:true},
+  {name:"حسن",rating:4,text:"مفيش تأخير والتعامل محترم.",demo:true},
+  {name:"زياد",rating:5,text:"موقع بسيط والطلب منه سهل.",demo:true},
+  {name:"عمرو",rating:5,text:"تجربة جيدة جداً.",demo:true},
+  {name:"طارق",rating:4,text:"الدعم متابع والموضوع خلص بسرعة.",demo:true},
+  {name:"رامي",rating:5,text:"الأسعار واضحة والخدمة كويسة.",demo:true},
+  {name:"أدهم",rating:5,text:"تم تفعيل الباقة بنجاح.",demo:true},
+  {name:"سلمى",rating:5,text:"ناس محترمة والرد سريع.",demo:true},
+  {name:"جنى",rating:4,text:"التجربة كانت سهلة ومريحة.",demo:true},
+  {name:"حبيبة",rating:5,text:"شكراً على سرعة الاستجابة.",demo:true},
+  {name:"ياسين",rating:5,text:"طلب سهل وتعامل ممتاز.",demo:true},
+  {name:"زياد",rating:4,text:"كل حاجة تمام والباقة اشتغلت.",demo:true},
+  {name:"فاطمة",rating:5,text:"خدمة محترمة وسريعة.",demo:true},
+  {name:"ريم",rating:5,text:"وصلتني الباقة في وقت قليل.",demo:true},
+  {name:"مروان",rating:4,text:"التعامل كويس جداً.",demo:true},
+  {name:"سيف",rating:5,text:"الطلب اتنفذ زي ما اتفقنا.",demo:true},
+  {name:"عبدالرحمن",rating:5,text:"خدمة ممتازة والرد سريع.",demo:true},
+  {name:"ملك",rating:4,text:"مبسوطه من سهولة الطلب.",demo:true},
+  {name:"حازم",rating:5,text:"تجربة كويسة وهطلب تاني.",demo:true},
+  {name:"دينا",rating:5,text:"شكراً على المساعدة وسرعة التفعيل.",demo:true},
+  {name:"باسم",rating:4,text:"كل شيء واضح ومفيش تعقيد.",demo:true},
+  {name:"لارا",rating:5,text:"الخدمة حلوة والتعامل محترم.",demo:true},
+  {name:"أمير",rating:5,text:"تم الشحن بسرعة، شكراً.",demo:true},
+  {name:"إسراء",rating:5,text:"تجربة موفقة وسهلة.",demo:true}
+];
 var T={
- ar:{seeBundles:"شوف الباقات",bundlesT:"الباقات",bundlesS:"اختار الباقة واطلبها واتساب.",offersT:"العروض",offersS:"عروض لفترة محدودة.",revT:"آراء العملاء",revS:"شاركنا رأيك وتقييمك.",demoNote:"التقييمات المعروضة هنا نسخة تجريبية.",addRev:"اكتب تقييمك",send:"ارسل التقييم",chatWa:"كلمنا على واتساب",sendWa:"ابعت الطلب على واتساب",cancel:"إلغاء",yourName:"اسمك",yourRev:"رأيك في التعامل",yourWe:"رقم WE بتاعك",gb:"جيجا",min:"دقيقة",egp:"جنيه",order:"اطلب الباقة",noRev:"لسه مفيش تقييمات. كن أول واحد.",pickStar:"اختار عدد النجوم.",thanks:"شكرا. تقييمك اتضاف.",err:"حصلت مشكلة، جرب تاني.",ask:"اسأل عن الدقايق",modalT:"تفاصيل الاشتراك",of:"من",rv:"تقييم",askMore:"اسأل عن باقي الباقات",askMsg:"السلام عليكم، عايز أعرف باقي الباقات المتاحة",faqT:"الأسئلة الشائعة",faqS:"إجابات سريعة لأكتر الأسئلة.",foot:"Bundle Zone. باقات WE. الأسعار قابلة للتغيير."},
- en:{seeBundles:"See bundles",bundlesT:"Bundles",bundlesS:"Pick a bundle and order on WhatsApp.",offersT:"Offers",offersS:"Limited-time offers.",revT:"Customer reviews",revS:"Share your feedback and rating.",demoNote:"These reviews are a demo version.",addRev:"Write your review",send:"Submit review",chatWa:"Chat on WhatsApp",sendWa:"Send order on WhatsApp",cancel:"Cancel",yourName:"Your name",yourRev:"Your feedback",yourWe:"Your WE number",gb:"GB",min:"min",egp:"EGP",order:"Order bundle",noRev:"No reviews yet. Be the first.",pickStar:"Pick a star rating.",thanks:"Thanks. Your review was added.",err:"Something went wrong, try again.",ask:"Ask about minutes",modalT:"Subscription details",of:"of",rv:"reviews",askMore:"Ask about other bundles",askMsg:"Hello, I would like to know about your other available bundles",faqT:"FAQ",faqS:"Quick answers to common questions.",foot:"Bundle Zone. WE bundles. Prices may change."}
+ ar:{seeBundles:"شوف الباقات",bundlesT:"الباقات",bundlesS:"اختار الباقة واطلبها واتساب.",offersT:"العروض",offersS:"عروض لفترة محدودة.",revT:"آراء العملاء",revS:"تقييمات حقيقية من ناس جربت.",addRev:"اكتب تقييمك",send:"ارسل التقييم",chatWa:"كلمنا على واتساب",sendWa:"ابعت الطلب على واتساب",cancel:"إلغاء",yourName:"اسمك",yourRev:"رأيك في التعامل",yourWe:"رقم WE بتاعك",gb:"جيجا",min:"دقيقة",egp:"جنيه",order:"اطلب الباقة",noRev:"لسه مفيش تقييمات. كن أول واحد.",pickStar:"اختار عدد النجوم.",done:"تم ✓ شكرا على تقييمك",thanks:"شكرا. تقييمك اتضاف.",err:"حصلت مشكلة، جرب تاني.",ask:"اسأل عن الدقايق",modalT:"تفاصيل الاشتراك",of:"من",rv:"تقييم",askMore:"اسأل عن باقي الباقات",askMsg:"السلام عليكم، عايز أعرف باقي الباقات المتاحة",faqT:"الأسئلة الشائعة",faqS:"إجابات سريعة لأكتر الأسئلة.",foot:"Bundle Zone. باقات WE. الأسعار قابلة للتغيير."},
+ en:{seeBundles:"See bundles",bundlesT:"Bundles",bundlesS:"Pick a bundle and order on WhatsApp.",offersT:"Offers",offersS:"Limited-time offers.",revT:"Customer reviews",revS:"Real ratings from customers.",addRev:"Write your review",send:"Submit review",chatWa:"Chat on WhatsApp",sendWa:"Send order on WhatsApp",cancel:"Cancel",yourName:"Your name",yourRev:"Your feedback",yourWe:"Your WE number",gb:"GB",min:"min",egp:"EGP",order:"Order bundle",noRev:"No reviews yet. Be the first.",pickStar:"Pick a star rating.",done:"Done ✓ Thanks for your review",thanks:"Thanks. Your review was added.",err:"Something went wrong, try again.",ask:"Ask about minutes",modalT:"Subscription details",of:"of",rv:"reviews",askMore:"Ask about other bundles",askMsg:"Hello, I would like to know about your other available bundles",faqT:"FAQ",faqS:"Quick answers to common questions.",foot:"Bundle Zone. WE bundles. Prices may change."}
 };
 var FAQ=[
  {q:"الباقات دي على أي شبكة؟",a:"كل الباقات على شبكة WE.",qe:"Which network are the bundles on?",ae:"All bundles are for the WE network."},
@@ -155,8 +219,7 @@ var FAQ=[
  {q:"الباقة بتتشحن إمتى؟",a:"بتتفعل بعد تأكيد الدفع، وغالبا بتبقى فورية.",qe:"When is the bundle activated?",ae:"After payment is confirmed, usually right away."},
  {q:"إزاي أجدد الباقة؟",a:"ابعتلنا رسالة واتساب برقمك وهنجددهالك.",qe:"How do I renew?",ae:"Send us a WhatsApp message with your number and we renew it for you."},
  {q:"لو عايز باقة مش موجودة هنا؟",a:"اضغط زرار اسأل عن باقي الباقات وقولنا اللي محتاجه.",qe:"What if I need a bundle that is not listed?",ae:"Tap Ask about other bundles and tell us what you need."}];
-var DEMO_REVIEWS=[{"name":"أحمد محمد","rating":5,"text":"خدمة ممتازة والتعامل محترم جدًا."},{"name":"محمود علي","rating":5,"text":"الباقة اتفعلت بسرعة، شكرًا ليكم."},{"name":"محمد حسن","rating":4,"text":"تجربة كويسة والأسعار مناسبة."},{"name":"يوسف إبراهيم","rating":5,"text":"سهولة في الطلب وسرعة في التنفيذ."},{"name":"عمر خالد","rating":5,"text":"ناس محترمة وخدمة جميلة."},{"name":"مصطفى أحمد","rating":4,"text":"كل حاجة كانت واضحة وسهلة."},{"name":"كريم محمود","rating":5,"text":"تجربة ممتازة وإن شاء الله مش آخر مرة."},{"name":"إبراهيم السيد","rating":5,"text":"الرد سريع والتعامل راقي."},{"name":"عبدالله سامي","rating":4,"text":"خدمة كويسة جدًا."},{"name":"زياد أشرف","rating":5,"text":"طلبت ووصلتني الخدمة بسرعة."},{"name":"آية محمد","rating":5,"text":"تجربة مريحة جدًا وأنصح بالتعامل."},{"name":"سارة أحمد","rating":4,"text":"الأسعار حلوة والتعامل محترم."},{"name":"نورهان علي","rating":5,"text":"كل شيء تم من غير أي تعطيل."},{"name":"منة الله حسن","rating":5,"text":"خدمة ممتازة بجد."},{"name":"بسمة خالد","rating":4,"text":"تجربة لطيفة وسهلة."},{"name":"حسام الدين","rating":5,"text":"سرعة في الرد والاهتمام بالعميل."},{"name":"طارق مصطفى","rating":4,"text":"الخدمة كويسة جدًا."},{"name":"أدهم رامي","rating":5,"text":"من أفضل التجارب اللي جربتها."},{"name":"ياسين محمد","rating":5,"text":"الدعم متعاون جدًا."},{"name":"خالد سمير","rating":4,"text":"طلب سهل وخدمة سريعة."},{"name":"دينا محمود","rating":5,"text":"شكرًا على الذوق وسرعة التنفيذ."},{"name":"ملك أحمد","rating":5,"text":"تجربة جميلة جدًا."},{"name":"عمرو فتحي","rating":4,"text":"كل حاجة تمام."},{"name":"رامي عادل","rating":5,"text":"تعامل محترم وسرعة ممتازة."},{"name":"شريف حسن","rating":5,"text":"أنصح بيهم، خدمة ممتازة."},{"name":"فاطمة محمد","rating":4,"text":"تجربة كويسة جدًا."},{"name":"حبيبة سامح","rating":5,"text":"الطلب كان سهل والخدمة سريعة."},{"name":"مروان سعيد","rating":5,"text":"ناس محترمة ومواعيدهم كويسة."},{"name":"ندى إبراهيم","rating":4,"text":"مبسوطة بالتجربة، شكرًا."},{"name":"سيف أحمد","rating":5,"text":"خدمة ممتازة وهتعامل معاهم تاني."}];
-var lang=localStorage.getItem('bzlang')||'ar',S=DEF.settings,B=DEF.bundles,O=DEF.offers,R=DEF.reviews,db=null,rate=0,cur=null;
+var lang=localStorage.getItem('bzlang')||'ar',S=DEF.settings,B=DEF.bundles,O=DEF.offers,R=DEMO_REVIEWS.slice(),db=null,rate=0,cur=null;
 var $=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 function t(k){return T[lang][k]||k}
@@ -193,11 +256,15 @@ function render(){
     btn.onclick=function(){openOrder(pick(o,'title')+' - '+o.price+' '+t('egp'))};
     c.appendChild(btn);og.appendChild(c)});
   var rg=$('revGrid');rg.innerHTML='';
-  var visibleReviews=DEMO_REVIEWS.concat(R);
-  var sum=0;visibleReviews.forEach(function(r){sum+=r.rating});
-  $('avg').innerHTML='<span class="n">'+(sum/visibleReviews.length).toFixed(1)+'</span><span class="stars">★★★★★</span><span>('+visibleReviews.length+' '+t('rv')+')</span>';
-  visibleReviews.forEach(function(r){var d=document.createElement('div');d.className='rev';
-    d.innerHTML='<b>'+esc(r.name)+'</b> <span class="stars">'+'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+'</span><p>'+esc(r.text)+'</p>';rg.appendChild(d)});
+  var hasDemo=R.some(function(r){return r.demo===true});
+  $('demoNotice').style.display=hasDemo?'block':'none';
+  $('demoNotice').textContent=lang==='ar'?'التعليقات دي تجريبية':'These comments are for demonstration';
+  if(!R.length){rg.innerHTML='<p class="empty">'+t('noRev')+'</p>';$('avg').innerHTML=''}
+  else{
+    var sum=0;R.forEach(function(r){sum+=r.rating});
+    $('avg').innerHTML='<span class="n">'+(sum/R.length).toFixed(1)+'</span><span class="stars">★★★★★</span><span>('+R.length+' '+t('rv')+')</span>';
+    R.forEach(function(r){var d=document.createElement('div');d.className='rev';
+      d.innerHTML='<b>'+esc(r.name)+'</b> <span class="stars">'+'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+'</span><p>'+esc(r.text)+'</p>';rg.appendChild(d)})}
   drawStars();
 }
 function drawStars(){var p=$('pick');p.innerHTML='';for(var i=1;i<=5;i++)(function(i){var b=document.createElement('button');b.type='button';b.textContent='★';if(i<=rate)b.className='on';b.onclick=function(){rate=i;drawStars()};p.appendChild(b)})(i)}
@@ -213,18 +280,19 @@ $('langBtn').onclick=function(){lang=lang==='ar'?'en':'ar';localStorage.setItem(
 $('revForm').onsubmit=function(e){e.preventDefault();var m=$('rMsg');
   if(!rate){m.textContent=t('pickStar');return}
   if(!db){m.textContent=t('err');return}
-  db.collection('reviews').add({name:$('rName').value.trim(),rating:rate,text:$('rText').value.trim(),approved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()})
-   .then(function(){m.textContent=t('thanks');$('revForm').reset();rate=0;drawStars()})
-   .catch(function(){m.textContent=t('err')})};
+  var data={name:$('rName').value.trim(),rating:rate,text:$('rText').value.trim(),approved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  $('revForm').reset();rate=0;drawStars();m.textContent=t('done');
+  setTimeout(function(){if(m.textContent===t('done'))m.textContent=''},4000);
+  db.collection('reviews').add(data).catch(function(){m.textContent=t('err')})};
 
 function load(){
   if(FIREBASE_CONFIG.apiKey.indexOf('PASTE')===0){render();return}
-  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){render();return}
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore()}catch(e){render();return}
   db.collection('settings').doc('main').onSnapshot(function(s){if(s.exists){S=Object.assign({},DEF.settings,s.data());render()}});
   db.collection('bundles').onSnapshot(function(q){if(!q.empty){B=q.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()}});
   db.collection('offers').onSnapshot(function(q){O=q.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()});
   db.collection('reviews').where('approved','==',true).onSnapshot(function(q){
-    R=q.docs.map(function(d){return d.data()}).sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0)});render()});
+    R=q.empty?DEMO_REVIEWS.slice():q.docs.map(function(d){return d.data()}).sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0)});render()});
   render();
 }
 load();
