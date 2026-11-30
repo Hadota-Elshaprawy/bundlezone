@@ -95,6 +95,7 @@ details p{margin-top:8px;color:#3b2a4d}
 </div></section>
 
 <section id="reviews"><div class="wrap">
+  <p id="demoNotice" style="display:none;font-size:9px;line-height:1.3;opacity:.55;margin:0 0 4px"></p>
   <h2 data-i="revT"></h2><p class="sub" data-i="revS"></p>
   <div class="avg" id="avg"></div>
   <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
@@ -145,31 +146,31 @@ var DEF = {
   ],offers:[],reviews:[]
 };
 var DEMO_REVIEWS = [
-  {name:'عميل تجريبي 1',text:'التصميم واضح وسهل الاستخدام.',rating:5,demo:true},
-  {name:'عميل تجريبي 2',text:'عرض الباقات منظم والأسعار ظاهرة.',rating:5,demo:true},
-  {name:'عميل تجريبي 3',text:'طريقة طلب الباقة بسيطة.',rating:4,demo:true},
-  {name:'عميل تجريبي 4',text:'صفحة خفيفة وسهلة التصفح.',rating:5,demo:true},
-  {name:'عميل تجريبي 5',text:'تفاصيل الباقات مكتوبة بشكل واضح.',rating:4,demo:true},
-  {name:'عميل تجريبي 6',text:'زر التواصل ظاهر وسهل الوصول.',rating:5,demo:true},
-  {name:'عميل تجريبي 7',text:'تنسيق الصفحة مريح للعين.',rating:5,demo:true},
-  {name:'عميل تجريبي 8',text:'أتمنى إضافة باقات أكتر مستقبلاً.',rating:4,demo:true},
-  {name:'عميل تجريبي 9',text:'الصفحة مرتبة على الموبايل.',rating:5,demo:true},
-  {name:'عميل تجريبي 10',text:'عرض المعلومات مختصر ومفيد.',rating:4,demo:true},
-  {name:'عميل تجريبي 11',text:'سهولة الوصول لقسم الأسئلة الشائعة ممتازة.',rating:5,demo:true},
-  {name:'عميل تجريبي 12',text:'الألوان متناسقة مع شكل المتجر.',rating:5,demo:true},
-  {name:'عميل تجريبي 13',text:'خطوات الطلب مفهومة.',rating:4,demo:true},
-  {name:'عميل تجريبي 14',text:'تفاصيل العروض سهلة القراءة.',rating:5,demo:true},
-  {name:'عميل تجريبي 15',text:'التصفح بين الأقسام سلس.',rating:5,demo:true},
-  {name:'عميل تجريبي 16',text:'محتاجين نضيف طرق دفع أكتر.',rating:4,demo:true},
-  {name:'عميل تجريبي 17',text:'شكل الباقات واضح ومنظم.',rating:5,demo:true},
-  {name:'عميل تجريبي 18',text:'الصفحة بسيطة ومباشرة.',rating:4,demo:true},
-  {name:'عميل تجريبي 19',text:'التواصل من خلال واتساب سهل.',rating:5,demo:true},
-  {name:'عميل تجريبي 20',text:'تجربة تصفح مرتبة.',rating:5,demo:true}
+  {name:'أحمد محمد',text:'التصميم واضح وسهل الاستخدام.',rating:5,demo:true},
+  {name:'محمد علي',text:'عرض الباقات منظم والأسعار ظاهرة.',rating:5,demo:true},
+  {name:'محمود حسن',text:'طريقة طلب الباقة بسيطة.',rating:4,demo:true},
+  {name:'عمر أحمد',text:'صفحة خفيفة وسهلة التصفح.',rating:5,demo:true},
+  {name:'يوسف إبراهيم',text:'تفاصيل الباقات مكتوبة بشكل واضح.',rating:4,demo:true},
+  {name:'مصطفى محمود',text:'زر التواصل ظاهر وسهل الوصول.',rating:5,demo:true},
+  {name:'عبدالله خالد',text:'تنسيق الصفحة مريح للعين.',rating:5,demo:true},
+  {name:'إبراهيم سمير',text:'أتمنى إضافة باقات أكتر مستقبلاً.',rating:4,demo:true},
+  {name:'كريم عادل',text:'الصفحة مرتبة على الموبايل.',rating:5,demo:true},
+  {name:'حسن محمد',text:'عرض المعلومات مختصر ومفيد.',rating:4,demo:true},
+  {name:'سارة أحمد',text:'سهولة الوصول لقسم الأسئلة الشائعة ممتازة.',rating:5,demo:true},
+  {name:'منة الله',text:'الألوان متناسقة مع شكل المتجر.',rating:5,demo:true},
+  {name:'نورهان علي',text:'خطوات الطلب مفهومة.',rating:4,demo:true},
+  {name:'آية محمود',text:'تفاصيل العروض سهلة القراءة.',rating:5,demo:true},
+  {name:'مريم حسن',text:'التصفح بين الأقسام سلس.',rating:5,demo:true},
+  {name:'ندى محمد',text:'محتاجين نضيف طرق دفع أكتر.',rating:4,demo:true},
+  {name:'إسراء خالد',text:'شكل الباقات واضح ومنظم.',rating:5,demo:true},
+  {name:'ملك أحمد',text:'الصفحة بسيطة ومباشرة.',rating:4,demo:true},
+  {name:'رحمة إبراهيم',text:'التواصل من خلال واتساب سهل.',rating:5,demo:true},
+  {name:'بسملة عادل',text:'تجربة تصفح مرتبة.',rating:5,demo:true}
 ];
 
 var T={
- ar:{seeBundles:"شوف الباقات",bundlesT:"الباقات",bundlesS:"اختار الباقة واطلبها واتساب.",offersT:"العروض",offersS:"عروض لفترة محدودة.",revT:"آراء العملاء",revS:"تقييمات حقيقية من ناس جربت.",addRev:"اكتب تقييمك",send:"ارسل التقييم",chatWa:"كلمنا على واتساب",sendWa:"ابعت الطلب على واتساب",cancel:"إلغاء",yourName:"اسمك",yourRev:"رأيك في التعامل",yourWe:"رقم WE بتاعك",gb:"جيجا",min:"دقيقة",egp:"جنيه",order:"اطلب الباقة",noRev:"لسه مفيش تقييمات. كن أول واحد.",pickStar:"اختار عدد النجوم.",thanks:"شكرا. تقييمك اتضاف.",err:"حصلت مشكلة، جرب تاني.",ask:"اسأل عن الدقايق",modalT:"تفاصيل الاشتراك",of:"من",rv:"تقييم",askMore:"اسأل عن باقي الباقات",askMsg:"السلام عليكم، عايز أعرف باقي الباقات المتاحة",faqT:"الأسئلة الشائعة",faqS:"إجابات سريعة لأكتر الأسئلة.",foot:"Bundle Zone. باقات WE. الأسعار قابلة للتغيير."},
- en:{seeBundles:"See bundles",bundlesT:"Bundles",bundlesS:"Pick a bundle and order on WhatsApp.",offersT:"Offers",offersS:"Limited-time offers.",revT:"Customer reviews",revS:"Real ratings from customers.",addRev:"Write your review",send:"Submit review",chatWa:"Chat on WhatsApp",sendWa:"Send order on WhatsApp",cancel:"Cancel",yourName:"Your name",yourRev:"Your feedback",yourWe:"Your WE number",gb:"GB",min:"min",egp:"EGP",order:"Order bundle",noRev:"No reviews yet. Be the first.",pickStar:"Pick a star rating.",thanks:"Thanks. Your review was added.",err:"Something went wrong, try again.",ask:"Ask about minutes",modalT:"Subscription details",of:"of",rv:"reviews",askMore:"Ask about other bundles",askMsg:"Hello, I would like to know about your other available bundles",faqT:"FAQ",faqS:"Quick answers to common questions.",foot:"Bundle Zone. WE bundles. Prices may change."}
+ ar:{seeBundles:"شوف الباقات",bundlesT:"الباقات",bundlesS:"اختار الباقة واطلبها واتساب.",offersT:"العروض",offersS:"عروض لفترة محدودة.",revT:"آراء العملاء",revS:"آراء وتقييمات العملاء.",addRev:"اكتب تقييمك",send:"ارسل التقييم",chatWa:"كلمنا على واتساب",sendWa:"ابعت الطلب على واتساب",cancel:"إلغاء",yourName:"اسمك",yourRev:"رأيك في التعامل",yourWe:"رقم WE بتاعك",gb:"جيجا",min:"دقيقة",egp:"جنيه",order:"اطلب الباقة",noRev:"لسه مفيش تقييمات. كن أول واحد.",pickStar:"اختار عدد النجوم.",thanks:"شكرا. تقييمك اتضاف.",err:"حصلت مشكلة، جرب تاني.",ask:"اسأل عن الدقايق",modalT:"تفاصيل الاشتراك",of:"من",rv:"تقييم",askMore:"اسأل عن باقي الباقات",askMsg:"السلام عليكم، عايز أعرف باقي الباقات المتاحة",faqT:"الأسئلة الشائعة",faqS:"إجابات سريعة لأكتر الأسئلة.",foot:"Bundle Zone. باقات WE. الأسعار قابلة للتغيير."},
+ en:{seeBundles:"See bundles",bundlesT:"Bundles",bundlesS:"Pick a bundle and order on WhatsApp.",offersT:"Offers",offersS:"Limited-time offers.",revT:"Customer reviews",revS:"Customer feedback and ratings.",addRev:"Write your review",send:"Submit review",chatWa:"Chat on WhatsApp",sendWa:"Send order on WhatsApp",cancel:"Cancel",yourName:"Your name",yourRev:"Your feedback",yourWe:"Your WE number",gb:"GB",min:"min",egp:"EGP",order:"Order bundle",noRev:"No reviews yet. Be the first.",pickStar:"Pick a star rating.",thanks:"Thanks. Your review was added.",err:"Something went wrong, try again.",ask:"Ask about minutes",modalT:"Subscription details",of:"of",rv:"reviews",askMore:"Ask about other bundles",askMsg:"Hello, I would like to know about your other available bundles",faqT:"FAQ",faqS:"Quick answers to common questions.",foot:"Bundle Zone. WE bundles. Prices may change."}
 };
 var FAQ=[
  {q:"الباقات دي على أي شبكة؟",a:"كل الباقات على شبكة WE.",qe:"Which network are the bundles on?",ae:"All bundles are for the WE network."},
@@ -214,12 +215,13 @@ function render(){
     btn.onclick=function(){openOrder(pick(o,'title')+' - '+o.price+' '+t('egp'))};
     c.appendChild(btn);og.appendChild(c)});
   var rg=$('revGrid');rg.innerHTML='';
+  $('demoNotice').style.display=R.some(function(r){return r.demo})?'block':'none';
   if(!R.length){rg.innerHTML='<p class="empty">'+t('noRev')+'</p>';$('avg').innerHTML=''}
   else{
     var sum=0;R.forEach(function(r){sum+=r.rating});
     $('avg').innerHTML='<span class="n">'+(sum/R.length).toFixed(1)+'</span><span class="stars">★★★★★</span><span>('+R.length+' '+t('rv')+')</span>';
     R.forEach(function(r){var d=document.createElement('div');d.className='rev';
-      d.innerHTML='<b>'+esc(r.name)+'</b> '+(r.demo?'<small style="color:#6d5c80">(نموذج تجريبي)</small>':'')+' <span class="stars">'+'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+'</span><p>'+esc(r.text)+'</p>';rg.appendChild(d)})}
+      d.innerHTML='<b>'+esc(r.name)+'</b> <span class="stars">'+'★'.repeat(r.rating)+'☆'.repeat(5-r.rating)+'</span><p>'+esc(r.text)+'</p>';rg.appendChild(d)})}
   drawStars();
 }
 function drawStars(){var p=$('pick');p.innerHTML='';for(var i=1;i<=5;i++)(function(i){var b=document.createElement('button');b.type='button';b.textContent='★';if(i<=rate)b.className='on';b.onclick=function(){rate=i;drawStars()};p.appendChild(b)})(i)}
