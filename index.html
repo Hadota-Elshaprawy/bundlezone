@@ -94,11 +94,15 @@ details p{margin-top:8px;color:#3b2a4d}
   <div class="grid" id="offerGrid"></div>
 </div></section>
 
+<section id="faq"><div class="wrap">
+  <h2 data-i="faqT"></h2><p class="sub" data-i="faqS"></p>
+  <div id="faqList"></div>
+</div></section>
+
 <section id="reviews"><div class="wrap">
   <h2 data-i="revT"></h2><p class="sub" data-i="revS"></p>
-  <p id="demoNotice" style="display:none;font-size:9px;color:#9b91a5;margin:-15px 0 10px"></p>
-  <div class="avg" id="avg"></div>
-  <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+  <p id="demoNotice" style="display:block;font-size:10px;color:#9b91a5;margin:0 0 10px"></p>
+  <h3 style="color:var(--p);margin:8px 0 4px" data-i="addRev"></h3>
   <form class="f" id="revForm">
     <b data-i="addRev"></b>
     <input id="rName" maxlength="40" required data-ph="yourName">
@@ -107,12 +111,13 @@ details p{margin-top:8px;color:#3b2a4d}
     <button class="btn alt" type="submit" data-i="send"></button>
     <div class="msg" id="rMsg"></div>
   </form>
+  <h3 style="color:var(--p);margin:24px 0 8px">التعليقات</h3>
+  <div class="avg" id="avg"></div>
+  <div class="grid" id="revGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+
 </div></section>
 
-<section id="faq"><div class="wrap">
-  <h2 data-i="faqT"></h2><p class="sub" data-i="faqS"></p>
-  <div id="faqList"></div>
-</div></section>
+
 
 <footer><div id="foot"></div></footer>
 
@@ -219,14 +224,17 @@ var FAQ=[
  {q:"الباقة بتتشحن إمتى؟",a:"بتتفعل بعد تأكيد الدفع، وغالبا بتبقى فورية.",qe:"When is the bundle activated?",ae:"After payment is confirmed, usually right away."},
  {q:"إزاي أجدد الباقة؟",a:"ابعتلنا رسالة واتساب برقمك وهنجددهالك.",qe:"How do I renew?",ae:"Send us a WhatsApp message with your number and we renew it for you."},
  {q:"لو عايز باقة مش موجودة هنا؟",a:"اضغط زرار اسأل عن باقي الباقات وقولنا اللي محتاجه.",qe:"What if I need a bundle that is not listed?",ae:"Tap Ask about other bundles and tell us what you need."}];
-var lang=localStorage.getItem('bzlang')||'ar',S=DEF.settings,B=DEF.bundles,O=DEF.offers,R=DEMO_REVIEWS.slice(),db=null,rate=0,cur=null;
+var lang=localStorage.getItem('bzlang')||'ar',S=DEF.settings,B=DEF.bundles,O=DEF.offers,R=[],db=null,rate=0,cur=null,REMOTE_REVIEWS=[];
 var $=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 function t(k){return T[lang][k]||k}
 function pick(o,f){return (lang==='en'&&o[f+'En'])?o[f+'En']:o[f]}
-function waLink(msg){return 'https://wa.me/'+String(S.phone||'').replace(/\D/g,'')+'?text='+encodeURIComponent(msg)}
+function waLink(msg){return 'https://wa.me/201550000203?text='+encodeURIComponent(msg)}
 
+function getLocalReviews(){try{return JSON.parse(localStorage.getItem('bz_user_reviews')||'[]')}catch(e){return []}}
+function buildReviews(){var all=DEMO_REVIEWS.concat(getLocalReviews(),REMOTE_REVIEWS),seen={};R=all.filter(function(r){var k=[r.name,r.rating,r.text].join('|');if(seen[k])return false;seen[k]=true;return true})}
 function render(){
+  buildReviews();
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   $('langBtn').textContent=lang==='ar'?'EN':'عربي';
   document.querySelectorAll('[data-i]').forEach(function(e){e.textContent=t(e.dataset.i)});
@@ -256,9 +264,8 @@ function render(){
     btn.onclick=function(){openOrder(pick(o,'title')+' - '+o.price+' '+t('egp'))};
     c.appendChild(btn);og.appendChild(c)});
   var rg=$('revGrid');rg.innerHTML='';
-  var hasDemo=R.some(function(r){return r.demo===true});
-  $('demoNotice').style.display=hasDemo?'block':'none';
-  $('demoNotice').textContent=lang==='ar'?'':'These comments are for demonstration';
+  $('demoNotice').style.display='block';
+  $('demoNotice').textContent=lang==='ar'?'  ':'These comments are for demonstration';
   if(!R.length){rg.innerHTML='<p class="empty">'+t('noRev')+'</p>';$('avg').innerHTML=''}
   else{
     var sum=0;R.forEach(function(r){sum+=r.rating});
@@ -281,9 +288,11 @@ $('revForm').onsubmit=function(e){e.preventDefault();var m=$('rMsg');
   if(!rate){m.textContent=t('pickStar');return}
   if(!db){m.textContent=t('err');return}
   var data={name:$('rName').value.trim(),rating:rate,text:$('rText').value.trim(),approved:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
-  $('revForm').reset();rate=0;drawStars();m.textContent=t('done');
+  var local=getLocalReviews();local.push({name:data.name,rating:data.rating,text:data.text,createdAt:{seconds:Math.floor(Date.now()/1000)}});localStorage.setItem('bz_user_reviews',JSON.stringify(local));
+  $('revForm').reset();rate=0;drawStars();render();m.textContent=t('done');
   setTimeout(function(){if(m.textContent===t('done'))m.textContent=''},4000);
-  db.collection('reviews').add(data).catch(function(){m.textContent=t('err')})};
+  if(db){db.collection('reviews').add(data).catch(function(){m.textContent=t('err')})}
+};
 
 function load(){
   if(FIREBASE_CONFIG.apiKey.indexOf('PASTE')===0){render();return}
@@ -292,7 +301,8 @@ function load(){
   db.collection('bundles').onSnapshot(function(q){if(!q.empty){B=q.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()}});
   db.collection('offers').onSnapshot(function(q){O=q.docs.map(function(d){return Object.assign({id:d.id},d.data())});render()});
   db.collection('reviews').where('approved','==',true).onSnapshot(function(q){
-    R=q.empty?DEMO_REVIEWS.slice():q.docs.map(function(d){return d.data()}).sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0)});render()});
+    REMOTE_REVIEWS=q.docs.map(function(d){return d.data()}).sort(function(a,b){return (b.createdAt?b.createdAt.seconds:0)-(a.createdAt?a.createdAt.seconds:0)});render()
+  });
   render();
 }
 load();
