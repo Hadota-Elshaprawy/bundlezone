@@ -70,7 +70,7 @@ var EMAIL_DOMAIN="bundlezone.app";
 var $=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 firebase.initializeApp(FIREBASE_CONFIG);
-var auth=firebase.auth(),db=firebase.firestore();
+var auth=firebase.auth(),db=firebase.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true});
 
 var SCHEMA={
  settings:{title:"إعدادات المتجر",single:true,fields:[
@@ -86,6 +86,7 @@ var SCHEMA={
 var tab='settings';
 function tabs(){var h='';Object.keys(SCHEMA).forEach(function(k){h+='<button class="'+(k===tab?'on':'')+'" data-k="'+k+'">'+SCHEMA[k].title+'</button>'});
   $('tabs').innerHTML=h;$('tabs').querySelectorAll('button').forEach(function(b){b.onclick=function(){tab=b.dataset.k;tabs();show()}})}
+window.addEventListener('unhandledrejection',function(e){var x=$('panel');if(x)x.insertAdjacentHTML('afterbegin','<div class="box" style="color:#c0392b">خطأ في الاتصال بقاعدة البيانات: '+esc((e.reason&&e.reason.message)||'')+'</div>')});
 function say(m){var e=$('m');if(e)e.textContent=m}
 function formHtml(fields,d){var h='<div class="row">';fields.forEach(function(f){var v=d[f[0]];
   if(f[2]==='bool')h+='<div><label>'+f[1]+'</label><select data-f="'+f[0]+'"><option value="1"'+(v!==false?' selected':'')+'>نعم</option><option value="0"'+(v===false?' selected':'')+'>لا</option></select></div>';
