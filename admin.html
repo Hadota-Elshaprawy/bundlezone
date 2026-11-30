@@ -51,10 +51,36 @@ label{font-size:13px;font-weight:700;color:var(--mut);display:block;margin:8px 0
 </div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script>
+<script type="module">
+import {initializeApp as _init} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeFirestore,collection,doc,addDoc,getDocs,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+/* Firestore database ID in this project is "default" (not "(default)") */
+var DB_ID="default";
+var _app,_db,_auth;
+function wrapRef(r){return {update:function(x){return updateDoc(r,x)},delete:function(){return deleteDoc(r)},set:function(x,o){return setDoc(r,x,o)}}}
+function wrapDoc(d){return {id:d.id,data:function(){return d.data()},ref:wrapRef(d.ref)}}
+function wrapQ(q){return {docs:q.docs.map(wrapDoc),empty:q.empty,size:q.size}}
+function Doc(r){return {
+  get:function(){return getDoc(r).then(function(s){return {exists:s.exists(),data:function(){return s.data()}}})},
+  set:function(x,o){return setDoc(r,x,o)},
+  onSnapshot:function(cb,err){return onSnapshot(r,function(s){cb({exists:s.exists(),data:function(){return s.data()}})},err||console.error)}}}
+function Coll(name,cons){
+  function q(){var b=collection(_db,name);return cons.length?query.apply(null,[b].concat(cons)):b}
+  return {add:function(x){return addDoc(collection(_db,name),x)},
+    get:function(){return getDocs(q()).then(wrapQ)},
+    onSnapshot:function(cb,err){return onSnapshot(q(),function(s){cb(wrapQ(s))},err||console.error)},
+    where:function(f,op,v){return Coll(name,cons.concat([where(f,op,v)]))},
+    doc:function(id){return Doc(doc(_db,name,id))}}}
+var firebase={
+  initializeApp:function(c){_app=_init(c);_db=initializeFirestore(_app,{experimentalAutoDetectLongPolling:true},DB_ID);return _app},
+  firestore:function(){return {collection:function(n){return Coll(n,[])}}},
+  auth:function(){if(!_auth)_auth=getAuth(_app);return {
+    signInWithEmailAndPassword:function(e,p){return signInWithEmailAndPassword(_auth,e,p)},
+    signOut:function(){return signOut(_auth)},
+    onAuthStateChanged:function(cb){return onAuthStateChanged(_auth,cb)}}}};
+firebase.firestore.FieldValue={serverTimestamp:function(){return serverTimestamp()}};
 /* ===== Same Firebase config as the store page ===== */
 var FIREBASE_CONFIG = {
   apiKey: "AIzaSyBkEjhnEaLjIcsijWfdqLnlTBDth2NEFG8",
@@ -70,7 +96,7 @@ var EMAIL_DOMAIN="bundlezone.app";
 var $=function(i){return document.getElementById(i)};
 function esc(s){var d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML}
 firebase.initializeApp(FIREBASE_CONFIG);
-var auth=firebase.auth(),db=firebase.firestore();db.settings({experimentalAutoDetectLongPolling:true,merge:true});
+var auth=firebase.auth(),db=firebase.firestore();
 
 var SCHEMA={
  settings:{title:"إعدادات المتجر",single:true,fields:[
@@ -87,7 +113,9 @@ var tab='settings';
 function tabs(){var h='';Object.keys(SCHEMA).forEach(function(k){h+='<button class="'+(k===tab?'on':'')+'" data-k="'+k+'">'+SCHEMA[k].title+'</button>'});
   $('tabs').innerHTML=h;$('tabs').querySelectorAll('button').forEach(function(b){b.onclick=function(){tab=b.dataset.k;tabs();show()}})}
 window.addEventListener('unhandledrejection',function(e){var x=$('panel');if(x)x.insertAdjacentHTML('afterbegin','<div class="box" style="color:#c0392b">خطأ في الاتصال بقاعدة البيانات: '+esc((e.reason&&e.reason.message)||'')+'</div>')});
-function say(m){var e=$('m');if(e)e.textContent=m}
+var FLASH='';
+function say(m){var e=$('m');if(e){e.textContent=m;if(m==='تم')setTimeout(function(){if(e.textContent==='تم')e.textContent=''},3000)}}
+function flash(){if(FLASH){say(FLASH);FLASH=''}}
 function formHtml(fields,d){var h='<div class="row">';fields.forEach(function(f){var v=d[f[0]];
   if(f[2]==='bool')h+='<div><label>'+f[1]+'</label><select data-f="'+f[0]+'"><option value="1"'+(v!==false?' selected':'')+'>نعم</option><option value="0"'+(v===false?' selected':'')+'>لا</option></select></div>';
   else h+='<div><label>'+f[1]+'</label><input data-f="'+f[0]+'"'+(f[2]==='number'?' type="number" step="any"':'')+' value="'+esc(v==null?'':v).replace(/"/g,'&quot;')+'"></div>'});
@@ -100,7 +128,7 @@ function show(){
   if(tab==='settings'){
     p.innerHTML='<div class="box"><h3>'+s.title+'</h3><div id="f"></div><div style="margin-top:12px"><button class="btn" id="sv">حفظ</button></div><div class="msg" id="m"></div></div>';
     db.collection('settings').doc('main').get().then(function(x){$('f').innerHTML=formHtml(s.fields,x.exists?x.data():{phone:"201558888044"});
-      $('sv').onclick=function(){db.collection('settings').doc('main').set(read($('f'),s.fields),{merge:true}).then(function(){say('تم الحفظ')}).catch(function(e){say('خطأ: '+e.message)})}});
+      $('sv').onclick=function(){db.collection('settings').doc('main').set(read($('f'),s.fields),{merge:true}).then(function(){say('تم')}).catch(function(e){say('خطأ: '+e.message)})}});
     return}
   if(tab==='reviews'){
     p.innerHTML='<div class="box"><h3>التقييمات</h3><div id="l">...</div></div>';
@@ -118,8 +146,8 @@ function show(){
         a.appendChild(b1);a.appendChild(b2);$('l').appendChild(row)})});
     return}
   p.innerHTML='<div class="box"><h3>إضافة جديد</h3><div id="nf"></div><div style="margin-top:12px"><button class="btn o" id="add">إضافة</button></div><div class="msg" id="m"></div></div><div class="box"><h3>'+s.title+'</h3><div id="l">...</div></div>';
-  $('nf').innerHTML=formHtml(s.fields,{});
-  $('add').onclick=function(){db.collection(tab).add(read($('nf'),s.fields)).then(function(){say('تمت الإضافة');show()}).catch(function(e){say('خطأ: '+e.message)})};
+  $('nf').innerHTML=formHtml(s.fields,{});flash();
+  $('add').onclick=function(){db.collection(tab).add(read($('nf'),s.fields)).then(function(){FLASH='تم';show()}).catch(function(e){say('خطأ: '+e.message)})};
   db.collection(tab).get().then(function(q){
     var l=$('l');l.innerHTML='';
     if(q.empty){l.innerHTML='<p>مفيش عناصر لسه.</p>'+(tab==='bundles'?'<button class="btn g" id="seed">تحميل الباقات الأساسية (25 / 30 / 35 جيجا)</button>':'');
@@ -137,7 +165,7 @@ function edit(d){
   var s=SCHEMA[tab];
   $('panel').innerHTML='<div class="box"><h3>تعديل</h3><div id="ef">'+formHtml(s.fields,d.data())+'</div><div style="margin-top:12px"><button class="btn" id="sv">حفظ</button> <button class="btn g" id="cn">رجوع</button></div><div class="msg" id="m"></div></div>';
   $('cn').onclick=show;
-  $('sv').onclick=function(){d.ref.set(read($('ef'),s.fields)).then(function(){say('تم الحفظ')}).catch(function(e){say('خطأ: '+e.message)})}}
+  $('sv').onclick=function(){d.ref.set(read($('ef'),s.fields)).then(function(){FLASH='تم';show()}).catch(function(e){say('خطأ: '+e.message)})}}
 function seed(){
   var b=[{name:"باقة 25 جيجا",nameEn:"25 GB bundle",gb:25,minutes:1250,price:300,order:1,active:true},
          {name:"باقة 30 جيجا",nameEn:"30 GB bundle",gb:30,minutes:"",price:350,order:2,active:true},
